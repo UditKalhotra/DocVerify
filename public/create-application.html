@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocVerify — Create Application</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <style>
+    body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
+    .navbar-custom { background: linear-gradient(135deg, #0f2744, #1a3a5c); padding: 0.9rem 1.5rem; }
+    .navbar-custom .navbar-brand { color: #fff; font-weight: 700; font-size: 1.3rem; letter-spacing: 1px; }
+    .user-badge { background: rgba(255,255,255,0.15); color: #fff; border-radius: 20px; padding: 0.3rem 1rem; font-size: 0.85rem; }
+    .page-title { font-size: 1.6rem; font-weight: 700; color: #0f2744; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+    .card-header { background: linear-gradient(135deg, #0f2744, #1a3a5c); color: white; border-radius: 12px 12px 0 0 !important; padding: 1.2rem 1.5rem; }
+    .form-label { font-weight: 500; color: #333; font-size: 0.9rem; }
+    .form-control, .form-select { border-radius: 8px; border: 1.5px solid #dee2e6; padding: 0.65rem 1rem; transition: border-color 0.2s; }
+    .form-control:focus, .form-select:focus { border-color: #0f2744; box-shadow: 0 0 0 3px rgba(15,39,68,0.1); }
+    .doc-item {
+      border: 1.5px solid #dee2e6;
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: white;
+    }
+    .doc-item:hover { border-color: #0f2744; background: #f0f4f8; }
+    .doc-item.selected { border-color: #0f2744; background: #e8eef5; }
+    .doc-item .doc-icon { font-size: 2rem; color: #dc3545; }
+    .doc-item .doc-name { font-weight: 500; font-size: 0.95rem; }
+    .doc-item .doc-size { font-size: 0.8rem; color: #6c757d; }
+    .approver-list { background: #f8fafc; border-radius: 8px; padding: 1rem; }
+    .approver-step { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0; }
+    .approver-step .step-num {
+      width: 28px; height: 28px;
+      background: #0f2744; color: white;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 600; flex-shrink: 0;
+    }
+    .btn-submit { background: linear-gradient(135deg, #0f2744, #1a3a5c); border: none; border-radius: 8px; padding: 0.75rem 2rem; font-weight: 600; font-size: 1rem; }
+    .btn-submit:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-custom">
+    <div class="container-fluid">
+      <span class="navbar-brand"><i class="bi bi-shield-check me-2"></i>DocVerify</span>
+      <div class="d-flex align-items-center gap-3">
+        <span class="user-badge"><i class="bi bi-person-circle me-1"></i><span id="userName">User</span></span>
+        <a href="/user-dashboard.html" class="btn btn-sm btn-outline-light">
+          <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+        <button class="btn btn-sm btn-outline-light" onclick="logout()">
+          <i class="bi bi-box-arrow-right me-1"></i>Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4" style="max-width:780px;">
+    <div class="mb-4">
+      <h2 class="page-title">Create New Application</h2>
+      <p class="text-muted mb-0">Submit a document for verification by selecting a service and document below.</p>
+    </div>
+
+    <div id="alertBox" class="alert d-none mb-3"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-file-earmark-plus me-2"></i>Application Form</h5>
+      </div>
+      <div class="card-body p-4">
+        <form id="createForm">
+
+          <!-- Service Selection -->
+          <div class="mb-4">
+            <label class="form-label">Select Service <span class="text-danger">*</span></label>
+            <select id="serviceSelect" class="form-select" required>
+              <option value="">-- Choose a service --</option>
+            </select>
+          </div>
+
+          <!-- Approver Chain Preview -->
+          <div id="approverPreview" class="mb-4 d-none">
+            <label class="form-label">Approval Chain for this Service</label>
+            <div class="approver-list" id="approverList"></div>
+          </div>
+
+          <!-- Document Selection -->
+          <div class="mb-4">
+            <label class="form-label">Select Document <span class="text-danger">*</span></label>
+            <p class="text-muted" style="font-size:0.85rem;">Choose one of the available documents from the system.</p>
+            <div id="documentList" class="d-flex flex-column gap-2"></div>
+            <input type="hidden" id="selectedDoc" required/>
+          </div>
+
+          <!-- Submit -->
+          <div class="d-flex gap-3 mt-4">
+            <button type="submit" class="btn btn-primary btn-submit text-white">
+              <i class="bi bi-send me-2"></i>Submit Application
+            </button>
+            <a href="/user-dashboard.html" class="btn btn-outline-secondary px-4" style="border-radius:8px;">Cancel</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Documents available in /documents folder
+    const availableDocs = [
+      { name: 'sample.pdf', label: 'Sample Document' },
+      { name: 'form_a.pdf', label: 'Form A — General Application' },
+      { name: 'form_b.pdf', label: 'Form B — Identity Verification' },
+      { name: 'certificate.pdf', label: 'Certificate of Completion' }
+    ];
+
+    async function checkAuth() {
+      const res = await fetch('/api/auth/me');
+      if (!res.ok) return window.location.href = '/login.html';
+      const user = await res.json();
+      if (user.role !== 'user') return window.location.href = '/login.html';
+      document.getElementById('userName').textContent = user.name;
+    }
+
+    async function loadServices() {
+      const res = await fetch('/api/services');
+      const services = await res.json();
+      const select = document.getElementById('serviceSelect');
+      services.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s._id;
+        opt.textContent = s.name;
+        opt.dataset.approvers = JSON.stringify(s.approvers);
+        select.appendChild(opt);
+      });
+    }
+
+    function renderDocuments() {
+      const container = document.getElementById('documentList');
+      container.innerHTML = availableDocs.map(doc => `
+        <div class="doc-item" onclick="selectDoc(this, '${doc.name}', '${doc.label}')">
+          <i class="bi bi-file-earmark-pdf doc-icon"></i>
+          <div>
+            <div class="doc-name">${doc.label}</div>
+            <div class="doc-size">${doc.name}</div>
+          </div>
+          <i class="bi bi-check-circle-fill ms-auto text-success d-none check-icon"></i>
+        </div>
+      `).join('');
+    }
+
+    function selectDoc(el, name, label) {
+      document.querySelectorAll('.doc-item').forEach(d => {
+        d.classList.remove('selected');
+        d.querySelector('.check-icon').classList.add('d-none');
+      });
+      el.classList.add('selected');
+      el.querySelector('.check-icon').classList.remove('d-none');
+      document.getElementById('selectedDoc').value = name;
+      document.getElementById('selectedDoc').dataset.label = label;
+    }
+
+    document.getElementById('serviceSelect').addEventListener('change', function () {
+      const selected = this.options[this.selectedIndex];
+      if (!selected.value) {
+        document.getElementById('approverPreview').classList.add('d-none');
+        return;
+      }
+      const approvers = JSON.parse(selected.dataset.approvers);
+      const list = document.getElementById('approverList');
+      list.innerHTML = approvers.map((a, i) => `
+        <div class="approver-step">
+          <div class="step-num">${i + 1}</div>
+          <div>
+            <strong>${a.name}</strong>
+            <span class="text-muted ms-2" style="font-size:0.85rem;">${a.email}</span>
+          </div>
+          ${i < approvers.length - 1 ? '<i class="bi bi-arrow-down ms-auto text-muted"></i>' : '<span class="badge bg-success ms-auto">Final</span>'}
+        </div>
+      `).join('');
+      document.getElementById('approverPreview').classList.remove('d-none');
+    });
+
+    document.getElementById('createForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const serviceId = document.getElementById('serviceSelect').value;
+      const docInput = document.getElementById('selectedDoc');
+      const alertBox = document.getElementById('alertBox');
+
+      if (!docInput.value) {
+        alertBox.className = 'alert alert-warning';
+        alertBox.textContent = 'Please select a document.';
+        alertBox.classList.remove('d-none');
+        return;
+      }
+
+      alertBox.classList.add('d-none');
+
+      const res = await fetch('/api/applications/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          serviceId,
+          documentName: docInput.value,
+          documentOriginalName: docInput.dataset.label
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alertBox.className = 'alert alert-danger';
+        alertBox.textContent = data.message;
+        alertBox.classList.remove('d-none');
+        return;
+      }
+      window.location.href = '/user-dashboard.html';
+    });
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    }
+
+    checkAuth().then(() => { loadServices(); renderDocuments(); });
+  </script>
+</body>
+</html>

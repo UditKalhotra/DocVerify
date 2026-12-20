@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocVerify — Approver Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <style>
+    body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
+    .navbar-custom { background: linear-gradient(135deg, #1a3a5c, #2a5080); padding: 0.9rem 1.5rem; }
+    .navbar-custom .navbar-brand { color: #fff; font-weight: 700; font-size: 1.3rem; letter-spacing: 1px; }
+    .user-badge { background: rgba(255,255,255,0.15); color: #fff; border-radius: 20px; padding: 0.3rem 1rem; font-size: 0.85rem; }
+    .role-badge { background: #c8973a; color: white; border-radius: 20px; padding: 0.25rem 0.9rem; font-size: 0.78rem; font-weight: 600; }
+    .page-title { font-size: 1.6rem; font-weight: 700; color: #0f2744; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+    .card-header { background: linear-gradient(135deg, #1a3a5c, #2a5080); color: white; border-radius: 12px 12px 0 0 !important; padding: 1.2rem 1.5rem; }
+    .app-card {
+      background: white;
+      border-radius: 12px;
+      border: 1.5px solid #e8eef5;
+      padding: 1.5rem;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .app-card:hover { border-color: #1a3a5c; box-shadow: 0 4px 20px rgba(15,39,68,0.1); }
+    .app-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(135deg, #1a3a5c, #2a5080); border-radius: 4px 0 0 4px; }
+    .step-indicator { background: #0f2744; color: white; border-radius: 20px; font-size: 0.78rem; padding: 0.25rem 0.8rem; font-weight: 600; }
+    .applicant-avatar {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, #0f2744, #1a3a5c);
+      color: white; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1rem; flex-shrink: 0;
+    }
+    .table th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; border: none; background: #f8fafc; }
+    .table td { vertical-align: middle; font-size: 0.92rem; }
+    .empty-state { text-align: center; padding: 3rem; color: #adb5bd; }
+    .empty-state i { font-size: 3rem; display: block; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-custom">
+    <div class="container-fluid">
+      <span class="navbar-brand"><i class="bi bi-shield-check me-2"></i>DocVerify</span>
+      <div class="d-flex align-items-center gap-3">
+        <span class="role-badge"><i class="bi bi-person-badge me-1"></i>Approver</span>
+        <span class="user-badge"><i class="bi bi-person-circle me-1"></i><span id="userName">Approver</span></span>
+        <button class="btn btn-sm btn-outline-light" onclick="logout()">
+          <i class="bi bi-box-arrow-right me-1"></i>Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid py-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="page-title">Assigned Applications</h2>
+        <p class="text-muted mb-0" style="font-size:0.9rem;">Applications awaiting your review and action</p>
+      </div>
+      <button class="btn btn-outline-secondary" id="refreshBtn" onclick="refreshApps()">
+  <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history me-2"></i>Pending Your Review</span>
+        <span class="badge bg-warning text-dark" id="pendingBadge">0 pending</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th class="ps-4">#</th>
+                <th>Applicant</th>
+                <th>Service</th>
+                <th>Document</th>
+                <th>Step</th>
+                <th>Submitted</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="appTableBody">
+              <tr><td colspan="7" class="text-center py-5 text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function checkAuth() {
+      const res = await fetch('/api/auth/me');
+      if (!res.ok) return window.location.href = '/login.html';
+      const user = await res.json();
+      if (user.role !== 'approver') return window.location.href = '/login.html';
+      document.getElementById('userName').textContent = user.name;
+    }
+
+    async function loadAssigned() {
+      const res = await fetch('/api/applications/assigned');
+      if (!res.ok) return;
+      const apps = await res.json();
+
+      document.getElementById('pendingBadge').textContent = `${apps.length} pending`;
+
+      const tbody = document.getElementById('appTableBody');
+      if (!apps.length) {
+        tbody.innerHTML = `<tr><td colspan="7">
+          <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            No applications assigned to you right now.
+          </div>
+        </td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = apps.map((app, i) => {
+        const initials = app.applicant?.name?.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || 'U';
+        return `
+          <tr>
+            <td class="ps-4 text-muted">${i + 1}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="applicant-avatar">${initials}</div>
+                <div>
+                  <div style="font-weight:500;">${app.applicant?.name}</div>
+                  <div style="font-size:0.8rem; color:#6c757d;">${app.applicant?.email}</div>
+                </div>
+              </div>
+            </td>
+            <td><strong>${app.service?.name}</strong></td>
+            <td><i class="bi bi-file-earmark-pdf text-danger me-1"></i>${app.documentOriginalName}</td>
+            <td><span class="step-indicator">Step ${app.currentStep + 1} of ${app.service?.approvers?.length}</span></td>
+            <td>${new Date(app.createdAt).toLocaleDateString()}</td>
+            <td>
+              <a href="/review-application.html?id=${app._id}" class="btn btn-sm btn-primary px-3" style="background:#0f2744; border-color:#0f2744; border-radius:6px;">
+                <i class="bi bi-eye me-1"></i>Review
+              </a>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    }
+
+    async function refreshApps() {
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Refreshing...';
+  await loadAssigned();
+  btn.disabled = false;
+  btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Refresh';
+}
+
+    checkAuth().then(loadAssigned);
+  </script>
+</body>
+</html>
